@@ -1,7 +1,10 @@
 
 import os
 import calendar
+import requests
+import secrets
 
+from urllib.parse import urlencode
 from datetime import date, timedelta
 from functools import wraps
 
@@ -20,7 +23,11 @@ app.secret_key = os.getenv("SECRET_KEY")
 
 if not app.secret_key:
     raise ValueError("SECRET_KEY is missing from the .env file")
+GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 
+GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+
+GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 
 def login_required(route_function):
     @wraps(route_function)
@@ -68,7 +75,7 @@ def login():
 
         user = users_collection.find_one({"username": username})
 
-        if user and check_password_hash(user["password"], password):
+        if user and user.get("password") and check_password_hash(user["password"], password):
             session.clear()
             session["user_id"] = str(user["_id"])
             session["username"] = user["username"]
@@ -84,6 +91,160 @@ def logout():
     session.clear()
     return redirect(url_for("login"))
 
+@app.route("/google/login")
+def google_login():
+    client_id = os.getenv("GOOGLE_CLIENT_ID")
+
+    if not client_id:
+        flash("Google Client ID is missing.")
+        return redirect(url_for("login"))
+
+    state = secrets.token_urlsafe(32)
+    session["google_oauth_state"] = state
+
+    redirect_uri = url_for(
+        "google_callback",
+        _external=True
+    )
+
+    params = {
+        "client_id": client_id,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": "openid email profile",
+        "state": state,
+        "prompt": "select_account"
+    }
+
+    google_url = f"{GOOGLE_AUTH_URL}?{urlencode(params)}"
+
+    return redirect(google_url)
+
+
+@app.route("/google/callback")
+def google_callback():
+    returned_state = request.args.get("state", "")
+    saved_state = session.pop("google_oauth_state", "")
+
+    if not saved_state or not secrets.compare_digest(
+        returned_state, saved_state
+    ):
+        flash("Google login session is invalid. Please try again.")
+        return redirect(url_for("login"))
+
+    if request.args.get("error"):
+        flash("Google login was cancelled or denied.")
+        return redirect(url_for("login"))
+
+    code = request.args.get("code")
+
+    if not code:
+        flash("Google authorization code is missing.")
+        return redirect(url_for("login"))
+
+    client_id = os.getenv("GOOGLE_CLIENT_ID")
+    client_secret = os.getenv("GOOGLE_CLIENT_SECRET")
+
+    if not client_id or not client_secret:
+        flash("Google OAuth configuration is missing.")
+        return redirect(url_for("login"))
+
+    redirect_uri = url_for(
+        "google_callback",
+        _external=True
+    )
+
+    try:
+        # Exchange authorization code for access token
+        token_response = requests.post(
+            GOOGLE_TOKEN_URL,
+            data={
+                "code": code,
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "redirect_uri": redirect_uri,
+                "grant_type": "authorization_code"
+            },
+            timeout=15
+        )
+
+        token_response.raise_for_status()
+        token_data = token_response.json()
+
+        access_token = token_data.get("access_token")
+
+        if not access_token:
+            flash("Could not obtain Google access token.")
+            return redirect(url_for("login"))
+
+        # Get Google user information
+        user_response = requests.get(
+            GOOGLE_USERINFO_URL,
+            headers={
+                "Authorization": f"Bearer {access_token}"
+            },
+            timeout=15
+        )
+
+        user_response.raise_for_status()
+        user_info = user_response.json()
+
+        google_id = user_info.get("sub")
+        email = user_info.get("email", "").lower().strip()
+        email_verified = user_info.get("email_verified") is True
+
+        if not google_id or not email or not email_verified:
+            flash("A verified Google email is required.")
+            return redirect(url_for("login"))
+
+        # Find existing Google account
+        user = users_collection.find_one({
+            "google_id": google_id
+        })
+
+        # Link an existing account with the verified email
+        if not user:
+            user = users_collection.find_one({
+                "email": email
+            })
+
+        if not user:
+            username = email.split("@")[0]
+
+            if users_collection.find_one({"username": username}):
+                username = f"{username}_{google_id[-6:]}"
+
+            result = users_collection.insert_one({
+                "username": username,
+                "email": email,
+                "google_id": google_id
+            })
+
+            user = users_collection.find_one({
+                "_id": result.inserted_id
+            })
+
+        elif not user.get("google_id"):
+            users_collection.update_one(
+                {"_id": user["_id"]},
+                {"$set": {"google_id": google_id}}
+            )
+
+        session.clear()
+        session["user_id"] = str(user["_id"])
+        session["username"] = user["username"]
+
+        return redirect(url_for("home"))
+
+    except requests.RequestException:
+        app.logger.exception("Google OAuth request failed")
+        flash("Could not connect to Google. Please try again.")
+        return redirect(url_for("login"))
+
+    except (ValueError, KeyError):
+        app.logger.exception("Google OAuth response was invalid")
+        flash("Google returned an invalid response.")
+        return redirect(url_for("login"))
 
 def load_habits():
     habits = list(habits_collection.find({

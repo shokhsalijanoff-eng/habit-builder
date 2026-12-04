@@ -1526,3 +1526,36 @@ body:not([data-theme="dark"]) .habit-card {
     color: var(--accent-hover);
     transform: translateY(-50%);
 }
+/* Google Authentication Button */
+.google-login-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    padding: 13px;
+    margin-top: 14px;
+    box-sizing: border-box;
+
+    background: white;
+    color: #333;
+    border: 1px solid #dadce0;
+    border-radius: 10px;
+
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 600;
+
+    transition: 0.2s ease;
+}
+
+.google-login-btn:hover {
+    background: #f7f7f7;
+    border-color: #b8b8b8;
+}
+
+.google-login-btn span {
+    font-size: 20px;
+    font-weight: 700;
+    color: #4285F4;
+}
