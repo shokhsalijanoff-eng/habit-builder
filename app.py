@@ -12,6 +12,7 @@ from flask import (
     Flask, render_template, request,
     redirect, url_for, session, flash
 )
+from flask_wtf.csrf import CSRFProtect
 from werkzeug.security import generate_password_hash, check_password_hash
 from bson import ObjectId
 
@@ -23,6 +24,16 @@ app.secret_key = os.getenv("SECRET_KEY")
 
 if not app.secret_key:
     raise ValueError("SECRET_KEY is missing from the .env file")
+
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.getenv(
+        "SESSION_COOKIE_SECURE", "false"
+    ).lower() == "true"
+)
+
+csrf = CSRFProtect(app)
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
