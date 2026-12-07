@@ -7,3 +7,4 @@ certifi
 werkzeug
 requests
 Flask-WTF
+pytest
