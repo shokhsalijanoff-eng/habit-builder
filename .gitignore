@@ -4,3 +4,4 @@ __pycache__/
 .env
 habits_backup*.json
 app_backup.py
+.pytest_cache/

@@ -170,3 +170,24 @@ def test_delete_habit_checks_user_ownership(client):
 
     assert response.status_code == 302
     assert fake_habits.deleted[0]["user_id"] == "test-user-123"
+def test_logout_requires_post(client):
+    test_client, _ = client
+
+    response = test_client.get("/logout")
+    assert response.status_code == 405
+
+
+def test_logout_rejects_missing_csrf_token(client):
+    test_client, _ = client
+
+    response = test_client.post("/logout")
+    assert response.status_code == 400
+def test_google_callback_rejects_invalid_state(client):
+    test_client, _ = client
+
+    response = test_client.get(
+        "/google/callback?state=invalid-state"
+    )
+
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]

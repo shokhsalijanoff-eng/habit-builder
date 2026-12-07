@@ -97,7 +97,7 @@ def login():
     return render_template("login.html")
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
     return redirect(url_for("login"))
@@ -623,4 +623,4 @@ def yearly_progress():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)
