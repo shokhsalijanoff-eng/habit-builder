@@ -299,10 +299,12 @@ def home():
 @login_required
 def add_habit():
     habit_name = request.form.get("name", "").strip()
+    reminder_time = request.form.get("reminder_time", "").strip()
 
     if habit_name:
         habits_collection.insert_one({
             "name": habit_name,
+            "reminder_time": reminder_time or None,
             "completed_dates": [],
             "user_id": session["user_id"]
         })
