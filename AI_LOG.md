@@ -87,3 +87,45 @@ The security review is an initial project-level audit, not a professional penetr
 **Milestone result:**
 
 The application has additional security checks, improved logout protection, and an expanded automated test suite with 10 passing tests.
+## Week 13 — Documentation and Continuous Integration — December 7, 2026
+
+**Tool(s) used:** ChatGPT, VS Code, PowerShell, Git, GitHub, GitHub Actions
+
+**What I asked for:**
+
+I asked AI to help review and update the project's documentation, prepare API documentation, document the application architecture and design decisions, and configure automated testing with GitHub Actions.
+
+**What I kept as-is:**
+
+I kept the existing Flask monolithic architecture and the current application functionality.
+
+I preserved the original CLI MVP and maintained the separation between the original JSON-based CLI application and the MongoDB-backed web application.
+
+**What I changed or added, and why:**
+
+- Updated `README.md` to describe the current application, features, technology stack, installation, testing, and deployment.
+- Added `docs/architecture.md` to document the application architecture.
+- Added `docs/design-critique.md` to discuss the architecture's strengths, limitations, and possible improvements.
+- Added `docs/agile-scrum.md` to document the project's development process.
+- Added `docs/adr/001-monolithic-flask-architecture.md` to record the architectural decision.
+- Added `docs/api-documentation.md` to describe the browser-facing Flask routes and their behavior.
+- Updated `PRODUCT_VISION.md` to reflect the application's implemented features.
+- Created `.github/workflows/tests.yml` to run automated tests on GitHub Actions when code is pushed to the main branch or a pull request targets main.
+
+**Something the AI got wrong that I had to catch:**
+
+During API documentation review, I noticed that the logout route was incorrectly described as requiring authentication.
+
+I checked the actual Flask route and corrected the documentation to explain that the route clears the current browser session and requires a POST request with CSRF protection.
+
+**Testing result:**
+
+All 10 automated tests passed locally.
+
+The GitHub Actions workflow also completed successfully after the documentation and CI changes were pushed to GitHub.
+
+**Milestone result:**
+
+The project now includes updated documentation, an architecture decision record, API documentation, and an automated CI workflow.
+
+The Product Vision and README now better reflect the implemented application rather than only the original MVP.

@@ -14,8 +14,12 @@
     <a href="{{ url_for('yearly_progress') }}">Yearly Progress</a>
 
     <button type="button" id="themeToggle" class="theme-toggle">
-        🌙 Dark Mode
-    </button>
+    🌙 Dark Mode
+</button>
+
+<button type="button" id="enableNotifications" class="theme-toggle">
+    🔔 Enable Notifications
+</button>
 
     <form action="{{ url_for('logout') }}" method="POST">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -89,19 +93,27 @@
         <p class="section-label">ADD NEW HABIT</p>
 
         <form action="{{ url_for('add_habit') }}" method="POST" class="add-form">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input
-                type="text"
-                name="name"
-                placeholder="What habit do you want to build?"
-                maxlength="100"
-                required
-            >
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-            <button type="submit">
-                <span>+</span> Add Habit
-            </button>
-        </form>
+    <input
+        type="text"
+        name="name"
+        placeholder="What habit do you want to build?"
+        maxlength="100"
+        required
+    >
+
+    <input
+        type="time"
+        name="reminder_time"
+        class="reminder-time-input"
+        title="Choose reminder time"
+    >
+
+    <button type="submit">
+        <span>+</span> Add Habit
+    </button>
+</form>
     </section>
 
     <section class="habits-section">
@@ -120,7 +132,12 @@
             {% for habit in habits %}
             {% set is_completed = today in habit["completed_dates"] %}
 
-            <div class="habit-card {% if is_completed %}completed{% endif %}">
+            <div
+    class="habit-card {% if is_completed %}completed{% endif %}"
+    data-habit-id="{{ habit['id'] }}"
+    data-reminder-time="{{ habit.get('reminder_time') or '' }}"
+    data-completed="{{ 'true' if is_completed else 'false' }}"
+>
                 <div class="habit-info">
                     <div class="habit-icon">
                         {% if is_completed %}
@@ -140,9 +157,17 @@
                         {% endif %}
 
                         <p class="habit-history">
-                            Total completions: {{ habit["completed_dates"]|length }}
-                        </p>
-                    </div>
+    Total completions: {{ habit["completed_dates"]|length }}
+</p>
+
+{% if habit.get("reminder_time") %}
+    <p class="habit-reminder">
+        <span>🔔 Reminder:</span>
+        {{ habit["reminder_time"] }}
+    </p>
+{% endif %}
+
+</div>
                 </div>
 
                 <div class="actions">
@@ -222,6 +247,69 @@
 
         updateThemeButton(newTheme);
     });
+// Browser notification permission
+const notificationButton = document.getElementById("enableNotifications");
+
+notificationButton.addEventListener("click", async function () {
+    if (!("Notification" in window)) {
+        alert("Your browser does not support notifications.");
+        return;
+    }
+
+    const permission = await Notification.requestPermission();
+
+    if (permission === "granted") {
+        notificationButton.textContent = "🔔 Notifications Enabled";
+        alert("Notifications enabled successfully!");
+    } else if (permission === "denied") {
+        alert("Notifications are blocked. Please allow them in browser settings.");
+    } else {
+        alert("Notification permission was not granted.");
+    }
+});
+// Check habit reminders
+function checkHabitReminders() {
+    if (!("Notification" in window)) return;
+    if (Notification.permission !== "granted") return;
+
+    const now = new Date();
+
+    const currentTime =
+        String(now.getHours()).padStart(2, "0") + ":" +
+        String(now.getMinutes()).padStart(2, "0");
+
+    const today = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0")
+    ].join("-");
+
+    const habitCards = document.querySelectorAll(".habit-card");
+
+    habitCards.forEach(function (card) {
+        const reminderTime = card.dataset.reminderTime;
+        const isCompleted = card.dataset.completed === "true";
+        const habitName = card.querySelector("h3").textContent.trim();
+        const habitId = card.dataset.habitId;
+
+        if (!reminderTime || isCompleted) return;
+        if (reminderTime !== currentTime) return;
+
+        const storageKey = `habit-reminder-${habitId}-${today}`;
+
+        if (localStorage.getItem(storageKey)) return;
+
+        localStorage.setItem(storageKey, "sent");
+
+        new Notification("Habit Builder 🔔", {
+            body: `Time for your habit: ${habitName}`
+        });
+    });
+}
+
+// Check every 15 seconds
+checkHabitReminders();
+setInterval(checkHabitReminders, 15000);
 </script>
 
 </body>

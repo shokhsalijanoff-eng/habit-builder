@@ -1559,3 +1559,41 @@ body:not([data-theme="dark"]) .habit-card {
     font-weight: 700;
     color: #4285F4;
 }
+/* ===== HABIT REMINDER TIME INPUT ===== */
+
+.add-form .reminder-time-input {
+    flex: 0 0 150px;
+    min-width: 130px;
+    padding: 14px 12px;
+    background: var(--bg-color);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.add-form .reminder-time-input:focus {
+    outline: none;
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 3px rgba(237, 134, 31, 0.15);
+}
+
+@media (max-width: 600px) {
+    .add-form .reminder-time-input {
+        flex: 1;
+        width: 100%;
+    }
+}
+/* ===== HABIT REMINDER DISPLAY ===== */
+
+.habit-reminder {
+    margin-top: 8px;
+    color: var(--accent-color);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.habit-reminder span {
+    margin-right: 5px;
+}
