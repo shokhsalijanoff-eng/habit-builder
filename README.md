@@ -220,3 +220,10 @@ Potential future improvements include:
 ## License
 
 No open-source license has been specified for this project yet.
+## License
+
+This project is licensed under the [MIT License](LICENSE).
+
+Copyright (c) 2026 Shokh Abbosbek Solijonov.
+
+You are free to use, modify, and distribute this software under the terms of the MIT License.
